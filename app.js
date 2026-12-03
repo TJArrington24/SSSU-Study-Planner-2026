@@ -1,5 +1,5 @@
 // ===== Optional: connect your Supabase edge function for AI advice =====
-const EDGE_URL = "https://dqcuhmuizrubbwwknuqj.supabase.co/functions/v1/AI-help"; // e.g. https://YOURPROJECT.supabase.co/functions/v1/study-plan
+const EDGE_URL = ""; // e.g. https://YOURPROJECT.supabase.co/functions/v1/study-plan
 const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxY3VobXVpenJ1YmJ3d2tudXFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE0MjIyMjgsImV4cCI6MjEwNjk5ODIyOH0._S83SaseMyogu36xikJ1Nj6zxTAfkYTYbRnc7hzHcNI"; // Supabase anon (public) key
 
 // ===== State (saved in the browser, no install or server needed) =====
@@ -148,22 +148,70 @@ $("make-plan").onclick = () => {
     ${x.hrs} hrs this week · ${x.when.join(", ")}</div>`).join("") || "<p>Add courses first.</p>";
 };
 
-// Optional AI advice via your existing Supabase edge function
+// ===== AI Advice: Supabase + Google Gemini =====
+
 $("ai-plan").onclick = async () => {
-  if (!EDGE_URL) return ($("ai-out").textContent = "Set EDGE_URL and ANON_KEY at the top of app.js to enable AI advice.");
-  $("ai-out").textContent = "Thinking…";
+  const output = $("ai-out");
+  const button = $("ai-plan");
+
+  if (!state.courses.length) {
+    output.textContent = "Please add at least one course before requesting AI advice.";
+    return;
+  }
+
+  if (!EDGE_URL || !ANON_KEY) {
+    output.textContent = "Supabase configuration is missing.";
+    return;
+  }
+
+  button.disabled = true;
+  output.textContent = "Gemini is analyzing your study schedule...";
+
   try {
-    const r = await fetch(EDGE_URL, {
+    const response = await fetch(EDGE_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${ANON_KEY}` },
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": ANON_KEY,
+        "Authorization": `Bearer ${ANON_KEY}`
+      },
       body: JSON.stringify({
-        courses: state.courses.map(c => ({ name: c.name, grade: c.grade, target: c.target })),
+        courses: state.courses.map(c => ({
+          name: c.name,
+          grade: c.grade,
+          target: c.target,
+          workload: c.load,
+          exam: c.exam || null,
+          due: c.due || null,
+          risk: risk(c).level,
+          quizAverage: avgQuiz(c.name)
+        })),
         hoursPerWeek: state.hours,
-        notes: state.courses.map(c => `${c.name}: quiz avg ${avgQuiz(c.name) ?? "n/a"}, exam ${c.exam || "n/a"}, due ${c.due || "n/a"}`).join("; ")
+        notes: "Create a realistic weekly study strategy for these courses."
       })
     });
-    const d = await r.json();
-    $("ai-out").textContent = d.plan || JSON.stringify(d, null, 2);
-  } catch (e) { $("ai-out").textContent = "AI is unavailable right now. Your built-in plan above still works."; }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || data.message || `Server error: ${response.status}`
+      );
+    }
+
+    const advice = data.plan || data.advice || data.message;
+
+    if (!advice) {
+      throw new Error("The AI service returned no study advice.");
+    }
+
+    output.textContent = advice;
+
+  } catch (error) {
+    console.error("AI Advice Error:", error);
+    output.textContent =
+      "Unable to generate AI advice: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
 };
-render();
