@@ -1,5 +1,5 @@
 // ===== Optional: connect your Supabase edge function for AI advice =====
-const EDGE_URL = ""; // e.g. https://YOURPROJECT.supabase.co/functions/v1/study-plan
+const EDGE_URL = "https://dqcuhmuizrubbwwknuqj.supabase.co/functions/v1/AI-help"; // e.g. https://YOURPROJECT.supabase.co/functions/v1/study-plan
 const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxY3VobXVpenJ1YmJ3d2tudXFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE0MjIyMjgsImV4cCI6MjEwNjk5ODIyOH0._S83SaseMyogu36xikJ1Nj6zxTAfkYTYbRnc7hzHcNI"; // Supabase anon (public) key
 
 // ===== State (saved in the browser, no install or server needed) =====
